@@ -148,7 +148,7 @@ main.wrap{padding-top:16px;padding-bottom:calc(110px + env(safe-area-inset-botto
 </div></nav>
 
 <main class="wrap">
-<p class="small" id="samplenote">ตอนนี้เป็นข้อมูลตัวอย่าง ลองกดเล่นได้เลย จะเริ่มของจริงให้ไปที่ ⚙ แล้วกด "รีเซ็ตทั้งหมด"</p>
+<p class="small" id="samplenote">ใส่วิชาและบทเรียนไว้ให้แล้ว ทุกบทเริ่มที่ระดับ 1 พร้อมเดดไลน์ วิชาไหนไม่ได้สอบ เปิดหน้าต่างวิชาแล้วกด "ลบวิชานี้" ด้านล่างสุดได้เลย</p>
 
 <section class="tab" id="today">
  <div class="g2">
@@ -286,22 +286,11 @@ const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 const thd=s=>{const d=pd(s);return d.getDate()+' '+TH[d.getMonth()]};
 const FL=(sz,c)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M12 1.5c.8 3.6 5.5 5.6 5.5 11.2A5.5 5.5 0 0 1 6.5 12.7c0-2.9 1.6-4.4 2.4-6.6 1.5 1.4 2.3 3 2.4 4.9 1.4-1.6 1.4-4.9.7-9.5z" fill="${c||'var(--fire)'}"/><path d="M12 13c.4 1.6 2.4 2.4 2.4 4.6a2.4 2.4 0 0 1-4.8 0c0-1.3.7-2 1.1-3 .5.5.9 1.1 1 1.9.4-.9.5-2 .3-3.5z" fill="#fff3c4" opacity=".9"/></svg>`;
 
-function sample(){
- const T=(n,s,dd,done,df,rv,note)=>({id:uid(),name:n,status:s,due:dd==null?'':addD(TODAY,dd),doneAt:done==null?'':addD(TODAY,-done),rev:rv||0,revAt:rv?addD(TODAY,-1):'',diff:df||2,note:note||''});
- const S={sample:true,skin:'system',goal:10,sound:true,exam:addD(TODAY,100),start:addD(TODAY,-20),claims:[addD(TODAY,-2),addD(TODAY,-1)],ach:{},title:'',pomo:null,pomoLen:25,mocks:[],subjects:[
-  {id:uid(),name:'คณิตศาสตร์ประยุกต์ 1',target:70,topics:[T('เซต',3,-10,15,1,2,'ระวังโจทย์ Venn 3 วง นับซ้ำ'),T('ตรรกศาสตร์',2,-4,9,2),T('ฟังก์ชัน',2,-1,3,3),T('เลขยกกำลัง & ลอการิทึม',1,3,null,2),T('ตรีโกณมิติ',0,10,null,3),T('ลำดับและอนุกรม',0,18,null,2),T('ความน่าจะเป็น',0,25,null,3),T('สถิติ',0,32,null,2)]},
-  {id:uid(),name:'ฟิสิกส์',target:65,topics:[T('การเคลื่อนที่แนวตรง',3,-8,12,2,2),T('แรงและกฎของนิวตัน',2,-2,5,3,1),T('งานและพลังงาน',1,-1,null,2),T('โมเมนตัม',0,9,null,2),T('ไฟฟ้าสถิต',0,20,null,3),T('คลื่นและแสง',0,30,null,2)]},
-  {id:uid(),name:'ภาษาอังกฤษ',target:75,topics:[T('Vocabulary',2,null,7,1,1),T('Grammar',1,6,null,2),T('Reading',1,14,null,2),T('Conversation',0,21,null,1)]},
-  {id:uid(),name:'ภาษาไทย',target:70,topics:[T('หลักภาษา',2,-3,2,2),T('การอ่านจับใจความ',0,12,null,2),T('วรรณคดี',0,28,null,3)]}],logs:[]};
- [[13,0,60,20],[12,1,45,19],[11,0,90,20],[10,2,30,21],[9,1,60,23],[8,0,40,19],[7,3,50,20],[6,1,75,21],[5,0,60,20],[4,2,35,19],[3,1,90,22],[2,0,50,20],[1,3,40,21],[1,1,30,19],[0,0,25,18]].forEach(([d,i,m,h])=>S.logs.push({id:uid(),d:addD(TODAY,-d),sid:S.subjects[i].id,min:m,h,pomo:m===25||m===50}));
- [[20,0,48,'ข้อสอบเก่าปี 67'],[6,0,58,'ข้อสอบเก่าปี 68'],[9,1,52,'ม็อก ครั้งที่ 1'],[3,1,67,'ม็อก ครั้งที่ 2'],[5,2,61,'ข้อสอบเก่าปี 68']].forEach(([d,i,sc,n])=>S.mocks.push({id:uid(),d:addD(TODAY,-d),sid:S.subjects[i].id,score:sc,name:n}));
- return S;
-}
+const TPLSUB=[['คณิตศาสตร์ประยุกต์ 1',70,[['เซต',1],['ตรรกศาสตร์',2],['ฟังก์ชัน',3],['เลขยกกำลัง & ลอการิทึม',2],['ตรีโกณมิติ',3],['ลำดับและอนุกรม',2],['ความน่าจะเป็น',3],['สถิติ',2]]],
+ ['ฟิสิกส์',65,[['การเคลื่อนที่แนวตรง',2],['แรงและกฎของนิวตัน',3],['งานและพลังงาน',2],['โมเมนตัม',2],['ไฟฟ้าสถิต',3],['คลื่นและแสง',2]]],
+ ['ภาษาอังกฤษ',75,[['Vocabulary',1],['Grammar',2],['Reading',2],['Conversation',1]]],
+ ['ภาษาไทย',70,[['หลักภาษา',2],['การอ่านจับใจความ',2],['วรรณคดี',3]]]];
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-const isNew=!S||!Array.isArray(S.subjects);if(isNew)S=sample();
-Object.assign(S,{exam:S.exam||'2027-03-13',logs:Array.isArray(S.logs)?S.logs:[],skin:S.skin||'system',goal:S.goal||10,start:S.start||TODAY,claims:S.claims||[],ach:S.ach||{},mocks:S.mocks||[],pomoLen:S.pomoLen||25,sound:S.sound!==false});
-delete S._sid;S.subjects.forEach(s=>{s.id=s.id||uid();s.name=s.name||'วิชาไม่มีชื่อ';s.topics=Array.isArray(s.topics)?s.topics:[];s.target=s.target||70;s.topics.forEach(t=>{t.id=t.id||uid();t.status=Math.min(4,Math.max(0,t.status|0));t.due=t.due||'';t.doneAt=t.doneAt||'';if(t.rev==null)t.rev=t.status===3?1:0;t.diff=t.diff||2;t.note=t.note||''})});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const col=i=>PAL[i%PAL.length];
@@ -318,7 +307,22 @@ const nextRev=t=>isDone(t)&&t.rev<3&&t.doneAt?addD(t.rev&&t.revAt?t.revAt:t.done
 const subExam=s=>s.exam||S.exam;
 const readDays=s=>Math.max(1,diff(TODAY,subExam(s))-14);
 const nextExam=()=>S.subjects.map(s=>({n:s.name,d:subExam(s)})).filter(x=>x.d>=TODAY).sort((a,b)=>a.d<b.d?-1:1)[0]||{n:'',d:S.exam};
-function mkSub(n){const s={id:uid(),name:n,target:70,exam:EXD[n]||'',topics:(TPL[n]||[]).map(([nm,df])=>({id:uid(),name:nm,status:0,due:'',doneAt:'',rev:0,revAt:'',diff:df,note:''}))};const rd=readDays(s);s.topics.forEach((t,k)=>t.due=addD(TODAY,Math.min(rd,Math.ceil((k+1)*rd/s.topics.length))));return s}
+const spread=(s,list)=>{const rd=readDays(s);list.forEach((t,k)=>t.due=addD(TODAY,Math.min(rd,Math.ceil((k+1)*rd/list.length))))};
+const mkT=([nm,df])=>({id:uid(),name:nm,status:0,due:'',doneAt:'',rev:0,revAt:'',diff:df,note:''});
+function mkSub(n,tops,tg){const s={id:uid(),name:n,target:tg||70,exam:EXD[n]||'',topics:(tops||TPL[n]||[]).map(mkT)};spread(s,s.topics);return s}
+function template(){return{sample:true,tpl:1,tp1:1,skin:'system',goal:10,sound:true,exam:'2027-03-13',start:TODAY,claims:[],ach:{},title:'',pomo:null,pomoLen:25,mocks:[],logs:[],subjects:TPLSUB.map(([n,tg,tops])=>mkSub(n,tops,tg)).concat([mkSub('TPAT1 (กสพท)')])}}
+function resetProgress(){
+ if(!S.subjects.length)S.subjects=template().subjects;
+ else S.subjects.forEach(s=>{s.topics.forEach(t=>Object.assign(t,{status:0,doneAt:'',rev:0,revAt:''}));spread(s,s.topics)});
+ Object.assign(S,{logs:[],mocks:[],claims:[],ach:{},title:'',pomo:null,dq:null,start:TODAY,tp1:1});
+}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const isNew=!S||!Array.isArray(S.subjects);
+if(isNew)S=template();
+else if(S.sample&&(!S.tpl||S.start!==TODAY)){const t=template();if(S.skin)t.skin=S.skin;if(S.sound===false)t.sound=false;S=t}
+Object.assign(S,{exam:S.exam||'2027-03-13',logs:Array.isArray(S.logs)?S.logs:[],skin:S.skin||'system',goal:S.goal||10,start:S.start||TODAY,claims:S.claims||[],ach:S.ach||{},mocks:S.mocks||[],pomoLen:S.pomoLen||25,sound:S.sound!==false});
+delete S._sid;S.subjects.forEach(s=>{s.id=s.id||uid();s.name=s.name||'วิชาไม่มีชื่อ';s.topics=Array.isArray(s.topics)?s.topics:[];s.target=s.target||70;s.topics.forEach(t=>{t.id=t.id||uid();t.status=Math.min(4,Math.max(0,t.status|0));t.due=t.due||'';t.doneAt=t.doneAt||'';if(t.rev==null)t.rev=t.status===3?1:0;t.diff=t.diff||2;t.note=t.note||''})});
+
 S.subjects.forEach(s=>{if(!s.exam&&EXD[s.name])s.exam=EXD[s.name]});
 let addedT=false;
 if(!S.tp1){if(!S.subjects.some(s=>/tpat ?1|กสพท/i.test(s.name))){S.subjects.push(mkSub('TPAT1 (กสพท)'));addedT=!isNew}S.tp1=1;save()}
@@ -504,7 +508,8 @@ function drawM(){
   <div class="fl"><span class="small">วันสอบหลัก (ใช้กับวิชาที่ไม่มีวันสอบของตัวเอง)</span><input type="date" id="exam" value="${S.exam}"></div>
   <div class="fl"><span class="small">วันเริ่มแผนอ่าน</span><input type="date" id="start" value="${S.start}"></div>
   <div class="fl"><span class="small">เป้าเวลาอ่านต่อสัปดาห์ (ชั่วโมง)</span><input type="number" inputmode="numeric" id="goalI" value="${S.goal}" min="1"></div>
-  <div class="fl"><span class="small">สำรอง/ย้ายข้อมูลไปเครื่องอื่น: คัดลอกแล้วไปวางที่เครื่องใหม่ แล้วกดนำเข้า</span><textarea id="bk" rows="3"></textarea><div class="chips"><button id="cp">คัดลอกข้อมูล</button><button id="imp">นำเข้า</button><button class="x" id="clr">รีเซ็ตทั้งหมด</button></div><span class="small" id="bkm"></span></div>`}
+  <div class="fl"><span class="small">สำรอง/ย้ายข้อมูลไปเครื่องอื่น: คัดลอกแล้วไปวางที่เครื่องใหม่ แล้วกดนำเข้า</span><textarea id="bk" rows="3"></textarea><div class="chips"><button id="cp">คัดลอกข้อมูล</button><button id="imp">นำเข้า</button></div><span class="small" id="bkm"></span></div>
+  <div class="fl"><span class="small">เริ่มใหม่: ทุกบทกลับเป็นระดับ 1 และกลับเป็น Lv.1 ล้างเวลาอ่าน คะแนนสอบ และฉายา แต่วิชา บท วันสอบ ความยาก และโน้ตยังอยู่ครบ เดดไลน์จะจัดใหม่ให้นับจากวันนี้</span><div class="chips"><button id="rsp">เริ่มใหม่ที่ระดับ 1</button><button class="x" id="clr">ล้างทั้งหมด (ไม่เหลือวิชา)</button></div></div>`}
  if(M.type==='streak'){const st=stats();t='สถิติอ่านต่อเนื่อง';h=`<div class="bigflame">${FL(80)}<div><div style="font-size:40px;font-weight:800;color:var(--fire)">${st.cur} วัน</div><div class="small">สถิติสูงสุด ${st.best} วัน · อ่านรวม ${st.hrs.toFixed(1)} ชม.</div></div></div><p class="small">บันทึกเวลาอ่านอย่างน้อย 1 ครั้งต่อวัน ไฟจะลุกต่อ ถ้าวันไหนไม่ได้อ่าน ไฟจะเริ่มนับใหม่ ไม่เป็นไร เริ่มใหม่ได้เสมอ</p>`}
  $('mt').textContent=t;mb.innerHTML=h;mb.scrollTop=y;
 }
@@ -574,7 +579,8 @@ $('mb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!
   if(b.dataset.snd){S.sound=b.dataset.snd==='1';save();drawM();sfx('ok')}
   if(b.id==='cp'){const t=JSON.stringify(S),ok=()=>$('bkm').textContent='คัดลอกแล้ว',no=()=>$('bkm').textContent='คัดลอกอัตโนมัติไม่ได้ ข้อมูลอยู่ในช่องด้านบน กดค้างเพื่อคัดลอกเอง';$('bk').value=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
   if(b.id==='imp'){try{const d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.subjects))throw 0;localStorage.setItem(KEY,JSON.stringify(d));location.reload()}catch(e){$('bkm').textContent='ข้อมูลไม่ถูกต้อง ลองคัดลอกใหม่'}}
-  if(b.id==='clr')arm(b,()=>{S={skin:S.skin,goal:S.goal,sound:S.sound,exam:S.exam,start:TODAY,subjects:[],logs:[],mocks:[],claims:[],ach:{},title:'',pomo:null,pomoLen:25,tp1:1};prev=null;ch();toast('รีเซ็ตแล้ว','เริ่มต้นใหม่ได้เลย')})}
+  if(b.id==='rsp')arm(b,()=>{resetProgress();prev=null;ch();toast('เริ่มใหม่ที่ระดับ 1 แล้ว','วิชาและบทยังอยู่ครบ จัดเดดไลน์ใหม่ให้แล้ว')});
+  if(b.id==='clr')arm(b,()=>{S={skin:S.skin,goal:S.goal,sound:S.sound,exam:S.exam,start:TODAY,subjects:[],logs:[],mocks:[],claims:[],ach:{},title:'',pomo:null,pomoLen:25,tp1:1,tpl:1};prev=null;ch();toast('ล้างทั้งหมดแล้ว','เพิ่มวิชาเองได้ที่แท็บ "เควสต์รายวิชา"')})}
 });
 $('mb').addEventListener('change',e=>{if(!M)return;const el=e.target;syncM(el);
  if('sexam' in el.dataset&&el.value){subOf(M.arg).exam=el.value;ch();toast('ตั้งวันสอบแล้ว',thd(el.value))}
