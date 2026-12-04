@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A-Level System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: "ระบบ" แบบเกมเลเวลอัป — เท่ กระชับ ให้กำลังใจ ไม่กดดัน
+   IDEA: หน้าต่างสถานะของระบบ — อ่านหนังสือ = เควสต์, ข้อสอบเสมือน = บอส, อ่านต่อเนื่อง = ไฟ
+   PICTURE: วงแหวนซ้อนวิชาเรืองแสง + ป็อปอัปหน้าต่างระบบ + วงแหวนจับเวลาโฟกัส
+   COLOUR and TYPE: 6 ธีม พื้นมืดลึก + สีเรืองแสงหนึ่งสี / Sarabun หนา
+   LAYOUT: แผงสถานะ → แท็บ → การ์ด; ป็อปอัปกลางจอ; ปุ่มลอยมุมขวาล่าง */
+:root{--bg:#04070f;--bg2:#0a1328;--pan:rgba(12,24,48,.78);--ink:#e8f3ff;--mute:#8ea6c8;--ac:#3fb8ff;--ac2:#8be0ff;--bad:#ff5470;--fire:#ff9a3d;--line:rgba(63,184,255,.28);color-scheme:dark}
+[data-skin=monarch]{--bg:#07040e;--bg2:#160b2a;--pan:rgba(26,14,48,.78);--ink:#f1eaff;--mute:#a796c8;--ac:#a46bff;--ac2:#d7bcff;--line:rgba(164,107,255,.3)}
+[data-skin=crimson]{--bg:#0d0406;--bg2:#260a10;--pan:rgba(44,12,18,.78);--ink:#ffecef;--mute:#c99aa3;--ac:#ff3d5a;--ac2:#ff9aab;--bad:#ffb03d;--line:rgba(255,61,90,.3)}
+[data-skin=emerald]{--bg:#020c08;--bg2:#06241a;--pan:rgba(8,38,28,.78);--ink:#e6fff4;--mute:#8ec4ad;--ac:#2fe39a;--ac2:#a5f7d3;--line:rgba(47,227,154,.28)}
+[data-skin=solar]{--bg:#0c0903;--bg2:#2a1d05;--pan:rgba(44,32,8,.8);--ink:#fff6e2;--mute:#c8b48a;--ac:#ffc23d;--ac2:#ffe39a;--fire:#ff6a3d;--line:rgba(255,194,61,.3)}
+[data-skin=paper]{--bg:#eaf0f8;--bg2:#d6e2f3;--pan:rgba(255,255,255,.88);--ink:#0e1a2e;--mute:#53647e;--ac:#1f6fe0;--ac2:#0b3f8f;--bad:#d6264a;--fire:#e8620c;--line:rgba(31,111,224,.25);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),transparent 70%),radial-gradient(900px 500px at -10% 110%,var(--bg2),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 14px;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select,textarea{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:rgba(127,127,127,.08);padding:0 12px;width:100%}
+textarea{padding:10px 12px;resize:vertical}
+.go{background:var(--ac);border-color:var(--ac);color:var(--bg);box-shadow:0 0 18px -2px var(--ac)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,14px)}
+.win{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 40px -20px var(--ac)}
+.win::before,.win::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--ac);pointer-events:none}
+.win::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-radius:16px 0 0 0}.win::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 16px 0}
+.lbl{font-size:13px;font-weight:800;color:var(--ac)}
+.small{font-size:13px;color:var(--mute)}
+h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.ring-t{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-skin="system">
+
+<style>
+.top{padding-top:18px;padding-bottom:8px}
+.tb{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tb .r{display:flex;gap:8px;align-items:center}
+.flame{display:flex;align-items:center;gap:4px;padding:0 12px;min-height:44px;border-radius:99px;border:1px solid var(--line);font-weight:800}
+.flame svg{width:22px;height:22px;filter:drop-shadow(0 0 6px var(--fire))}
+.flame.cold{color:var(--mute)}.flame.cold svg{filter:none;opacity:.5}
+.status{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+.hero{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:center}
+.rings{width:100%;aspect-ratio:1;max-width:280px;margin:0 auto;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ac) 45%,transparent))}
+.rings text{fill:var(--ink)}
+.rk{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rank{width:62px;height:62px;flex:none;display:grid;place-items:center;font-size:34px;font-weight:800;color:var(--ac);border:2px solid var(--ac);border-radius:14px;box-shadow:0 0 22px -4px var(--ac),inset 0 0 18px -6px var(--ac);text-shadow:0 0 12px var(--ac)}
+.lv b{font-size:22px}
+.ttl{display:inline-block;font-size:13px;font-weight:800;color:var(--ac2);border:1px solid var(--line);border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle}
+.ttl[hidden]{display:none}
+.xp{height:8px;background:rgba(127,127,127,.2);border-radius:8px;overflow:hidden;margin-top:4px}
+.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 0 10px var(--ac);transition:width .8s}
+.leg{display:grid;gap:4px;margin-top:6px}
+.leg button{display:flex;align-items:center;gap:8px;border:0;padding:0 6px;min-height:36px;font-weight:600;text-align:left;border-radius:8px}
+.leg button:hover{background:rgba(127,127,127,.1)}
+.leg i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.leg span{flex:1}.leg b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cdw{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.cdw svg{width:96px;height:96px;flex:none}
+.cdn{font-size:clamp(40px,8vw,58px);font-weight:800;line-height:1;color:var(--ac);text-shadow:0 0 18px var(--ac)}
+.sb{padding:12px}
+.sb b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.status{grid-template-columns:1fr}}
+@media(max-width:520px){.hero{grid-template-columns:1fr}.rings{max-width:240px}}
+</style>
+<header class="top wrap">
+ <div class="tb">
+  <div><div class="lbl">◆ SYSTEM · A-LEVEL</div><div style="font-size:clamp(26px,5vw,36px);font-weight:800;line-height:1.1">หน้าต่างสถานะ</div></div>
+  <div class="r"><button class="flame" id="flame" aria-label="สถิติอ่านต่อเนื่อง"></button><button id="gear" aria-label="ตั้งค่าและธีม">⚙ ธีม</button></div>
+ </div>
+ <div class="status">
+  <div class="win hero">
+   <svg class="rings" id="rings" viewBox="0 0 240 240"></svg>
+   <div>
+    <div class="rk"><div class="rank" id="rank">E</div><div class="lv" style="flex:1"><div class="small">แรงก์ผู้เตรียมสอบ</div><b id="lvl">Lv.1</b><span class="ttl" id="ttl" hidden></span><div class="xp"><i id="xpbar"></i></div><div class="small" id="xptx"></div></div></div>
+    <div class="leg" id="leg"></div>
+   </div>
+  </div>
+  <div class="side">
+   <div class="win cdw"><svg id="cdring" viewBox="0 0 100 100"></svg><div><div class="small">นับถอยหลังสนามสอบถัดไป</div><div class="cdn" id="cd">–</div><div class="small" id="cdsub"></div></div></div>
+   <div class="win sb"><span class="small">เควสต์สำเร็จ</span><b id="s1">–</b></div>
+   <div class="win sb"><span class="small">เควสต์ที่เหลือ</span><b id="s2">–</b></div>
+   <div class="win sb"><span class="small">เลยกำหนด</span><b id="s3" style="color:var(--bad)">–</b></div>
+   <div class="win sb"><span class="small">ต้องเคลียร์ / สัปดาห์</span><b id="s4">–</b></div>
+  </div>
+ </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--line);margin-top:8px}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+nav button{flex:none;border-color:transparent;color:var(--mute)}
+nav button[aria-selected=true]{color:var(--ac);border-color:var(--ac);box-shadow:0 0 14px -4px var(--ac) inset}
+main.wrap{padding-top:16px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.tab[hidden]{display:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.mt{margin-top:14px}
+@media(max-width:800px){.g2{grid-template-columns:1fr}}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.qc{text-align:left;padding:16px;display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:center;font-weight:600;width:100%}
+.qc svg{width:86px;height:86px}
+.qc h3{margin:0 0 2px;font-size:17px;line-height:1.25}
+.add{border-style:dashed;display:grid;place-items:center;min-height:118px;color:var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row>span:last-child{white-space:nowrap}
+.tag{font-size:13px;font-weight:800;white-space:nowrap;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.late{color:var(--bad)}.soon{color:var(--ac)}.far{color:var(--mute)}
+.empty{color:var(--mute);padding:14px 0}
+.dots{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin-top:10px}
+.dots i{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);display:block}
+.dl2{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;font-size:11px;color:var(--mute);text-align:center}
+.donut{width:100%;max-width:220px;aspect-ratio:1;margin:0 auto;display:block}
+.donut text{fill:var(--ink)}
+.mini{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0}
+.mini svg{width:64px;height:64px}
+.mini b{display:block;line-height:1.3}
+.claim{width:100%;margin-top:10px}
+.bigflame{display:flex;align-items:center;gap:14px}
+.bigflame svg{flex:none;filter:drop-shadow(0 0 14px var(--fire))}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:var(--mute)}
+.week i{display:block;aspect-ratio:1;border-radius:50%;border:2px solid var(--line);margin-bottom:3px}
+.week i.on{background:var(--fire);border-color:var(--fire);box-shadow:0 0 10px var(--fire)}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl:last-child{border:0}
+.pl>div{flex:1}
+.dif{font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-left:4px}
+.d1{color:#2fe39a}.d2{color:var(--ac2)}.d3{color:var(--bad)}
+[data-skin=paper] .d1{color:#0f8a57}
+</style>
+<nav><div class="wrap" role="tablist">
+ <button role="tab" data-t="today" aria-selected="true">☀ วันนี้</button>
+ <button role="tab" data-t="q">⚔ เควสต์รายวิชา</button>
+ <button role="tab" data-t="focus">◎ โฟกัส</button>
+ <button role="tab" data-t="boss">♛ บอส</button>
+ <button role="tab" data-t="dl">⏳ เดดไลน์</button>
+ <button role="tab" data-t="log">⏱ เวลาอ่าน</button>
+ <button role="tab" data-t="ach">✦ ฉายา</button>
+</div></nav>
+
+<main class="wrap">
+<p class="small" id="samplenote">ตอนนี้เป็นข้อมูลตัวอย่าง ลองกดเล่นได้เลย จะเริ่มของจริงให้ไปที่ ⚙ แล้วกด "รีเซ็ตทั้งหมด"</p>
+
+<section class="tab" id="today">
+ <div class="g2">
+  <div class="win"><h2>เควสต์ประจำวัน</h2><div id="daily"></div></div>
+  <div class="win"><h2>อ่านต่อเนื่อง</h2><div id="streak"></div></div>
+ </div>
+ <div class="g2 mt">
+  <div class="win"><h2>แผนแนะนำวันนี้</h2><div id="plan"></div></div>
+  <div class="win"><h2>ถึงรอบทบทวน</h2><p class="small" style="margin-top:-4px">อ่านจบแล้วระบบจะเรียกกลับมาทวน 3 รอบ: 3 วันหลังอ่านจบ → 7 วันหลังทวนรอบแรก → 14 วันหลังทวนรอบสอง</p><div id="revs"></div></div>
+ </div>
+</section>
+
+<section class="tab" id="q" hidden><div class="qgrid" id="qgrid"></div></section>
+
+<style>
+.pomo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:center}
+#pring{width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;display:block;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ac) 50%,transparent))}
+#pring text{fill:var(--ink)}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pbtns button{flex:1;min-width:120px;min-height:52px}
+.prow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.prow i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:block}
+.prow i.on{background:var(--ac);border-color:var(--ac);box-shadow:0 0 10px var(--ac)}
+@media(max-width:700px){.pomo{grid-template-columns:1fr}}
+.boss{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center}
+.boss svg{width:104px;height:104px}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.hist span{font-size:13px;font-weight:800;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.hist .w{color:var(--ac);border-color:var(--ac)}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ac{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center}
+.ac .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:800;border:2px solid var(--line);color:var(--mute)}
+.ac.on .ic{border-color:var(--ac);color:var(--ac);box-shadow:0 0 16px -3px var(--ac);text-shadow:0 0 10px var(--ac)}
+.ac:not(.on){opacity:.55}
+.ac b{display:block;line-height:1.3}
+.ac button{min-height:34px;font-size:13px;padding:0 10px;margin-top:4px}
+</style>
+<section class="tab" id="focus" hidden>
+ <div class="win pomo">
+  <svg id="pring" viewBox="0 0 240 240"></svg>
+  <div id="pctl"></div>
+ </div>
+</section>
+
+<section class="tab" id="boss" hidden>
+ <p class="small" style="margin-top:0">ข้อสอบเสมือนจริงแต่ละครั้ง = ลงสนามสู้บอส คะแนนที่ได้คือดาเมจ ทำได้ถึงคะแนนเป้าหมายเมื่อไหร่ บอสล้ม</p>
+ <div class="qgrid" id="bosses"></div>
+</section>
+
+<section class="tab" id="dl" hidden>
+ <div class="g2">
+  <div><div class="win"><h2>ตารางสนามสอบ</h2><div id="exams"></div></div><div class="win mt"><h2>เควสต์ที่มีกำหนดส่ง</h2><div id="alldl"></div></div></div>
+  <div class="win"><h2>สัดส่วนสถานะทั้งหมด</h2><svg class="donut" id="stdonut" viewBox="0 0 200 200"></svg><div class="leg" id="stleg"></div></div>
+ </div>
+</section>
+
+<section class="tab" id="log" hidden>
+ <div class="g2">
+  <div class="win"><h2>เป้าเวลาอ่านสัปดาห์นี้</h2><svg class="donut" id="goal" viewBox="0 0 200 200"></svg>
+   <div class="small" style="margin-top:12px">14 วันล่าสุด (ยิ่งสว่างยิ่งอ่านเยอะ)</div><div class="dots" id="dots"></div><div class="dl2" id="dotl"></div></div>
+  <div class="win"><h2>เวลาอ่านแยกตามวิชา</h2><svg class="donut" id="tdonut" viewBox="0 0 200 200"></svg><div class="leg" id="tleg"></div></div>
+ </div>
+ <div class="win mt"><h2>บันทึกล่าสุด</h2><div id="loglist"></div></div>
+</section>
+
+<section class="tab" id="ach" hidden>
+ <p class="small" style="margin-top:0" id="achsum"></p>
+ <div class="achs" id="achs"></div>
+</section>
+</main>
+
+<style>
+.fab{position:fixed;right:max(4vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:8;border-radius:99px;padding:0 20px;min-height:54px;font-size:17px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;animation:fd .2s}
+.ov[hidden]{display:none}
+.mod{width:min(580px,100%);max-height:min(88vh,780px);max-height:min(88dvh,780px);display:flex;flex-direction:column;padding:0;animation:pop .28s cubic-bezier(.2,1.2,.3,1)}
+.mh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.mh h2{margin:0;flex:1;font-size:19px}
+.mh button{border:0;font-size:20px;width:44px;padding:0}
+.mb{padding:16px;overflow-y:auto;overscroll-behavior:contain}
+@keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}}
+@keyframes fd{from{opacity:0}}
+.toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:30;display:grid;gap:8px;width:min(420px,92vw);pointer-events:none}
+.toast{padding:12px 16px;animation:tin .35s cubic-bezier(.2,1.3,.3,1)}
+.toast b{display:block;font-size:16px}
+.toast.out{opacity:0;transform:translateY(-8px);transition:.3s}
+@keyframes tin{from{opacity:0;transform:translateY(-16px) scale(.96)}}
+.big{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.65);padding:20px;animation:fd .2s}
+.big .win{text-align:center;padding:28px 24px;max-width:380px;animation:pop .4s cubic-bezier(.2,1.3,.3,1)}
+.big .bt{font-size:38px;font-weight:800;color:var(--ac);text-shadow:0 0 20px var(--ac);line-height:1.15}
+.tp{padding:12px 0;border-bottom:1px solid var(--line)}
+.tp:last-of-type{border:0}
+.tn{font-weight:700}
+.bub{display:flex;gap:8px;margin:8px 0}
+.bub button{width:46px;height:46px;padding:0;border-radius:50%;border:2px solid var(--line);color:var(--mute)}
+.bub button.on{border-color:var(--ac);color:var(--bg);background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.tm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.tm input{width:auto;min-height:40px;font-size:16px}
+.tm .chips button{min-height:36px;padding:0 10px;font-size:14px}
+.x{border:0;color:var(--mute);font-size:14px;font-weight:600}
+.x.arm{color:var(--bad)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{font-weight:600}
+.chips button.on{border-color:var(--ac);color:var(--ac);box-shadow:0 0 12px -3px var(--ac) inset}
+.skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.skins button{height:auto;padding:10px;display:grid;gap:6px;justify-items:start;text-align:left}
+.skins i{width:100%;height:36px;border-radius:8px;display:block}
+.skins button.on{outline:2px solid var(--ac)}
+.fl{display:grid;gap:6px;margin-bottom:14px}
+.note{margin-top:8px;min-height:80px}
+@media(max-width:520px){.skins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<button class="fab go" id="fab">＋ บันทึกเวลาอ่าน</button>
+<div class="ov" id="ov" hidden><div class="win mod" role="dialog" aria-modal="true"><div class="mh"><span class="lbl">◆</span><h2 id="mt"></h2><button id="mx" aria-label="ปิด">✕</button></div><div class="mb" id="mb"></div></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+{
+const KEY='alevel-plan-v1';
+const EXD={'TPAT1 (กสพท)':'2027-02-13','TGAT':'2027-01-30','TPAT2 ศิลปกรรมศาสตร์':'2027-01-31','TPAT3 วิทย์ เทคโนโลยี วิศวกรรม':'2027-01-30','TPAT4 สถาปัตยกรรมศาสตร์':'2027-02-01','TPAT5 ครุศาสตร์ ศึกษาศาสตร์':'2027-01-31','ชีววิทยา':'2027-03-13','ฟิสิกส์':'2027-03-13','ภาษาไทย':'2027-03-13','สังคมศึกษา':'2027-03-13','คณิตศาสตร์ประยุกต์ 1':'2027-03-14','ภาษาอังกฤษ':'2027-03-14','เคมี':'2027-03-14','คณิตศาสตร์ประยุกต์ 2':'2027-03-15','วิทยาศาสตร์ประยุกต์':'2027-03-15','ภาษาฝรั่งเศส':'2027-03-15','ภาษาเยอรมัน':'2027-03-15','ภาษาญี่ปุ่น':'2027-03-15','ภาษาเกาหลี':'2027-03-15','ภาษาจีน':'2027-03-15','ภาษาบาลี':'2027-03-15','ภาษาสเปน':'2027-03-15'};
+const PRE=Object.keys(EXD);
+const TPL={'TPAT1 (กสพท)':[['พาร์ท 1 เชาวน์: อนุกรมตัวเลข',2],['พาร์ท 1 เชาวน์: อุปมาอุปไมย & ภาษา',2],['พาร์ท 1 เชาวน์: มิติสัมพันธ์',3],['พาร์ท 1 เชาวน์: วิเคราะห์ข้อมูล & เงื่อนไข',3],['พาร์ท 2 จริยธรรมทางการแพทย์: หลักการพื้นฐาน',2],['พาร์ท 2 จริยธรรม: ฝึกโจทย์สถานการณ์',2],['พาร์ท 3 ความคิดเชื่อมโยง',3],['ทำข้อสอบเก่าจับเวลาเต็มชุด',3]]};
+const PAL=['#3fb8ff','#ff4fa3','#2fe39a','#ffb03d','#a46bff','#ff6b4a','#22d3ee','#d4f53c'];
+const SKINS=[['system','System Blue','#04070f','#3fb8ff'],['monarch','Shadow Monarch','#07040e','#a46bff'],['crimson','Red Gate','#0d0406','#ff3d5a'],['emerald','Emerald','#020c08','#2fe39a'],['solar','Solar Gold','#0c0903','#ffc23d'],['paper','Daylight','#eaf0f8','#1f6fe0']];
+const ST=['1','2','3','4','5'],STN=['ยังไม่เริ่ม','กำลังอ่าน','อ่านจบ','ทบทวนแล้ว','ทำข้อสอบเก่าแล้ว'],DIF=['','ง่าย','กลาง','ยาก'],RV=[3,7,14];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+let TODAY=ymd(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],WD=['อา','จ','อ','พ','พฤ','ศ','ส'];
+const thd=s=>{const d=pd(s);return d.getDate()+' '+TH[d.getMonth()]};
+const FL=(sz,c)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M12 1.5c.8 3.6 5.5 5.6 5.5 11.2A5.5 5.5 0 0 1 6.5 12.7c0-2.9 1.6-4.4 2.4-6.6 1.5 1.4 2.3 3 2.4 4.9 1.4-1.6 1.4-4.9.7-9.5z" fill="${c||'var(--fire)'}"/><path d="M12 13c.4 1.6 2.4 2.4 2.4 4.6a2.4 2.4 0 0 1-4.8 0c0-1.3.7-2 1.1-3 .5.5.9 1.1 1 1.9.4-.9.5-2 .3-3.5z" fill="#fff3c4" opacity=".9"/></svg>`;
+
+function sample(){
+ const T=(n,s,dd,done,df,rv,note)=>({id:uid(),name:n,status:s,due:dd==null?'':addD(TODAY,dd),doneAt:done==null?'':addD(TODAY,-done),rev:rv||0,revAt:rv?addD(TODAY,-1):'',diff:df||2,note:note||''});
+ const S={sample:true,skin:'system',goal:10,sound:true,exam:addD(TODAY,100),start:addD(TODAY,-20),claims:[addD(TODAY,-2),addD(TODAY,-1)],ach:{},title:'',pomo:null,pomoLen:25,mocks:[],subjects:[
+  {id:uid(),name:'คณิตศาสตร์ประยุกต์ 1',target:70,topics:[T('เซต',3,-10,15,1,2,'ระวังโจทย์ Venn 3 วง นับซ้ำ'),T('ตรรกศาสตร์',2,-4,9,2),T('ฟังก์ชัน',2,-1,3,3),T('เลขยกกำลัง & ลอการิทึม',1,3,null,2),T('ตรีโกณมิติ',0,10,null,3),T('ลำดับและอนุกรม',0,18,null,2),T('ความน่าจะเป็น',0,25,null,3),T('สถิติ',0,32,null,2)]},
+  {id:uid(),name:'ฟิสิกส์',target:65,topics:[T('การเคลื่อนที่แนวตรง',3,-8,12,2,2),T('แรงและกฎของนิวตัน',2,-2,5,3,1),T('งานและพลังงาน',1,-1,null,2),T('โมเมนตัม',0,9,null,2),T('ไฟฟ้าสถิต',0,20,null,3),T('คลื่นและแสง',0,30,null,2)]},
+  {id:uid(),name:'ภาษาอังกฤษ',target:75,topics:[T('Vocabulary',2,null,7,1,1),T('Grammar',1,6,null,2),T('Reading',1,14,null,2),T('Conversation',0,21,null,1)]},
+  {id:uid(),name:'ภาษาไทย',target:70,topics:[T('หลักภาษา',2,-3,2,2),T('การอ่านจับใจความ',0,12,null,2),T('วรรณคดี',0,28,null,3)]}],logs:[]};
+ [[13,0,60,20],[12,1,45,19],[11,0,90,20],[10,2,30,21],[9,1,60,23],[8,0,40,19],[7,3,50,20],[6,1,75,21],[5,0,60,20],[4,2,35,19],[3,1,90,22],[2,0,50,20],[1,3,40,21],[1,1,30,19],[0,0,25,18]].forEach(([d,i,m,h])=>S.logs.push({id:uid(),d:addD(TODAY,-d),sid:S.subjects[i].id,min:m,h,pomo:m===25||m===50}));
+ [[20,0,48,'ข้อสอบเก่าปี 67'],[6,0,58,'ข้อสอบเก่าปี 68'],[9,1,52,'ม็อก ครั้งที่ 1'],[3,1,67,'ม็อก ครั้งที่ 2'],[5,2,61,'ข้อสอบเก่าปี 68']].forEach(([d,i,sc,n])=>S.mocks.push({id:uid(),d:addD(TODAY,-d),sid:S.subjects[i].id,score:sc,name:n}));
+ return S;
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const isNew=!S||!Array.isArray(S.subjects);if(isNew)S=sample();
+Object.assign(S,{exam:S.exam||'2027-03-13',logs:Array.isArray(S.logs)?S.logs:[],skin:S.skin||'system',goal:S.goal||10,start:S.start||TODAY,claims:S.claims||[],ach:S.ach||{},mocks:S.mocks||[],pomoLen:S.pomoLen||25,sound:S.sound!==false});
+delete S._sid;S.subjects.forEach(s=>{s.id=s.id||uid();s.name=s.name||'วิชาไม่มีชื่อ';s.topics=Array.isArray(s.topics)?s.topics:[];s.target=s.target||70;s.topics.forEach(t=>{t.id=t.id||uid();t.status=Math.min(4,Math.max(0,t.status|0));t.due=t.due||'';t.doneAt=t.doneAt||'';if(t.rev==null)t.rev=t.status===3?1:0;t.diff=t.diff||2;t.note=t.note||''})});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const col=i=>PAL[i%PAL.length];
+const allT=()=>S.subjects.flatMap((s,i)=>s.topics.map(t=>({...t,o:t,s,i})));
+const isDone=t=>t.status>=2;
+const pct=ts=>ts.length?Math.round(ts.reduce((a,t)=>a+t.status/4,0)/ts.length*100):0;
+const totMin=()=>S.logs.reduce((a,l)=>a+l.min,0);
+const subOf=id=>S.subjects.find(s=>s.id===id);
+const wins=()=>S.mocks.filter(m=>{const s=subOf(m.sid);return s&&m.score>=s.target}).length;
+const exp=()=>allT().reduce((a,t)=>a+[0,20,100,100,180][t.status]+t.rev*50,0)+totMin()+S.claims.length*150+S.mocks.length*50+wins()*150;
+const lvOf=x=>Math.floor(Math.sqrt(x/60))+1;
+const rankOf=p=>p>=90?'S':p>=70?'A':p>=50?'B':p>=30?'C':p>=10?'D':'E';
+const nextRev=t=>isDone(t)&&t.rev<3&&t.doneAt?addD(t.rev&&t.revAt?t.revAt:t.doneAt,RV[t.rev]):'';
+const subExam=s=>s.exam||S.exam;
+const readDays=s=>Math.max(1,diff(TODAY,subExam(s))-14);
+const nextExam=()=>S.subjects.map(s=>({n:s.name,d:subExam(s)})).filter(x=>x.d>=TODAY).sort((a,b)=>a.d<b.d?-1:1)[0]||{n:'',d:S.exam};
+function mkSub(n){const s={id:uid(),name:n,target:70,exam:EXD[n]||'',topics:(TPL[n]||[]).map(([nm,df])=>({id:uid(),name:nm,status:0,due:'',doneAt:'',rev:0,revAt:'',diff:df,note:''}))};const rd=readDays(s);s.topics.forEach((t,k)=>t.due=addD(TODAY,Math.min(rd,Math.ceil((k+1)*rd/s.topics.length))));return s}
+S.subjects.forEach(s=>{if(!s.exam&&EXD[s.name])s.exam=EXD[s.name]});
+let addedT=false;
+if(!S.tp1){if(!S.subjects.some(s=>/tpat ?1|กสพท/i.test(s.name))){S.subjects.push(mkSub('TPAT1 (กสพท)'));addedT=!isNew}S.tp1=1;save()}
+
+/* ---------- sound ---------- */
+let AC=null;
+function sfx(k){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const q={ok:[660,880],done:[784,988,1319],lv:[523,659,784,1047,1319],boss:[220,165,110],hit:[330,262],tap:[990],warn:[440,370]}[k]||[660];
+ q.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.1;o.type=k==='boss'||k==='hit'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.28)})}catch(e){}}
+
+/* ---------- stats ---------- */
+function stats(){
+ const ts=allT(),days=new Set(S.logs.map(l=>l.d));let d=days.has(TODAY)?TODAY:addD(TODAY,-1),cur=0;while(days.has(d)){cur++;d=addD(d,-1)}
+ let best=0,run=0,pv=null;[...days].sort().forEach(x=>{run=pv&&diff(pv,x)===1?run+1:1;best=Math.max(best,run);pv=x});
+ const full=s=>s.topics.length&&s.topics.every(isDone),p=pct(ts),lv=lvOf(exp());
+ return{done:ts.filter(isDone).length,cur,best,today:days.has(TODAY),hrs:totMin()/60,pomo:S.logs.filter(l=>l.pomo).length,rev:ts.reduce((a,t)=>a+t.rev,0),claims:S.claims.length,win:wins(),
+  night:S.logs.some(l=>l.h!=null&&(l.h>=22||l.h<4)),dawn:S.logs.some(l=>l.h!=null&&l.h>=4&&l.h<7),clear:S.subjects.some(full),math:S.subjects.some(s=>/คณิต/.test(s.name)&&full(s)),lv,p};
+}
+const ACH=[['first','ก้าวแรกของนักล่า','อ่านจบบทแรก','1',s=>s.done>=1],['s3','ไฟเริ่มติด','อ่านต่อเนื่อง 3 วัน','3',s=>s.best>=3],['s7','ไม่ขาดสัก 7 วัน','อ่านต่อเนื่อง 7 วัน','7',s=>s.best>=7],['s30','ผู้ไม่หยุดพัก','อ่านต่อเนื่อง 30 วัน','30',s=>s.best>=30],
+ ['night','นักอ่านยามดึก','บันทึกการอ่านหลัง 4 ทุ่ม','☾',s=>s.night],['dawn','นักอ่านรุ่งอรุณ','บันทึกการอ่านก่อน 7 โมงเช้า','☀',s=>s.dawn],['h10','สิบชั่วโมงแรก','อ่านรวม 10 ชั่วโมง','10',s=>s.hrs>=10],['h50','ผู้อดทน','อ่านรวม 50 ชั่วโมง','50',s=>s.hrs>=50],['h100','ร้อยชั่วโมงแห่งการฝึก','อ่านรวม 100 ชั่วโมง','100',s=>s.hrs>=100],
+ ['pomo10','นักล่าโพโมโดโร่','โฟกัสครบ 10 รอบ','◎',s=>s.pomo>=10],['rev10','ความจำเหล็ก','ทบทวนครบ 10 ครั้ง','↻',s=>s.rev>=10],['daily5','ผู้ทำภารกิจประจำวัน','รับรางวัลเควสต์ประจำวัน 5 ครั้ง','★',s=>s.claims>=5],
+ ['boss1','ผู้ล้มบอส','ชนะบอสครั้งแรก','♛',s=>s.win>=1],['clear','ผู้เคลียร์ดันเจี้ยน','อ่านครบทุกบทใน 1 วิชา','✓',s=>s.clear],['math','ผู้พิชิตคณิต','อ่านครบทุกบทในวิชาคณิต','∑',s=>s.math],['lv10','นักล่าแรงก์สูง','ถึง Lv.10','X',s=>s.lv>=10],['rankS','S-Rank','ความคืบหน้ารวมถึง 90%','S',s=>s.p>=90]];
+
+/* ---------- daily quests & plan ---------- */
+function daily(){
+ const subs=S.subjects.filter(s=>s.topics.length);if(!subs.length)return[];
+ if(!S.dq||S.dq.d!==TODAY||!subs.some(x=>x.id===S.dq.sid)){const h=[...TODAY].reduce((a,c)=>(a*31+c.charCodeAt(0))%1000003,7);S.dq={d:TODAY,sid:subs[h%subs.length].id,m:[20,30,45][Math.floor(h/7)%3]};save()}
+ const s=subOf(S.dq.sid),m=S.dq.m,tl=S.logs.filter(l=>l.d===TODAY);
+ const tot=Math.max(30,Math.round(S.goal*60/7/10)*10),ts=allT();
+ return[{n:`อ่าน${s.name} ให้ครบ ${m} นาที`,v:tl.filter(l=>l.sid===s.id).reduce((a,l)=>a+l.min,0),g:m,u:'นาที'},{n:`อ่านรวม ${tot} นาทีวันนี้`,v:tl.reduce((a,l)=>a+l.min,0),g:tot,u:'นาที'},{n:'อ่านจบหรือทบทวน 1 บท',v:ts.filter(t=>t.doneAt===TODAY||t.revAt===TODAY).length,g:1,u:'บท'}];
+}
+function plan(){
+ const rem=allT().filter(t=>!isDone(t)),dk=t=>t.due||'9999',ek=t=>subExam(t.s);
+ rem.sort((a,b)=>((a.due&&a.due<TODAY)?0:1)-((b.due&&b.due<TODAY)?0:1)||b.status-a.status||(dk(a)<dk(b)?-1:dk(a)>dk(b)?1:0)||(ek(a)<ek(b)?-1:ek(a)>ek(b)?1:0)||b.diff-a.diff);
+ const per=rem.reduce((a,t)=>a+1/readDays(t.s),0);
+ return{rem,per,list:rem.slice(0,Math.max(1,Math.ceil(per)))};
+}
+
+/* ---------- rings ---------- */
+const arc=(r,cx,cy,v,c,w,glow,id)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="${w}"/><circle ${id?`id="${id}"`:''} class="ring-t" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-Math.max(v,v>0?.5:0)}" transform="rotate(-90 ${cx} ${cy})" style="${v>0?'':'opacity:0;'}${glow?`filter:drop-shadow(0 0 4px ${c})`:''}"/>`;
+const ctext=(cx,cy,big,sm,fs)=>`<text x="${cx}" y="${sm?cy:cy+fs*.35}" text-anchor="middle" font-size="${fs}" font-weight="800" style="fill:var(--ink)">${big}</text>`+(sm?`<text x="${cx}" y="${cy+fs*.75}" text-anchor="middle" font-size="${fs*.42}" style="fill:var(--mute)">${sm}</text>`:'');
+function donut(id,parts,center,sub){
+ const tot=parts.reduce((a,p)=>a+p.v,0),nz=parts.filter(x=>x.v).length;let acc=0,g=`<circle cx="100" cy="100" r="78" fill="none" stroke="var(--line)" stroke-width="22"/>`;
+ if(tot)parts.forEach(p=>{if(!p.v)return;const v=p.v/tot*100,l=Math.max(v-(nz>1?1.2:0),.3);g+=`<circle class="ring-t" cx="100" cy="100" r="78" fill="none" stroke="${p.c}" stroke-width="22" pathLength="100" stroke-dasharray="${l} ${100-l}" stroke-dashoffset="${-acc}" transform="rotate(-90 100 100)" style="filter:drop-shadow(0 0 5px ${p.c})"/>`;acc+=v});
+ $(id).innerHTML=g+ctext(100,100,center,sub,30);
+}
+const leg=(id,parts,fmt)=>{$(id).innerHTML=parts.map(p=>`<button ${p.sid?`data-open="${p.sid}"`:''}><i style="background:${p.c};color:${p.c}"></i><span>${esc(p.n)}</span><b>${fmt(p)}</b></button>`).join('')};
+
+function head(st){
+ const ts=allT(),done=st.done,rem=ts.length-done,nx=nextExam(),left=diff(TODAY,nx.d),span=Math.max(diff(S.start,nx.d),1),p=st.p;
+ const subs=S.subjects.slice(0,7),n=Math.max(subs.length,1),w=Math.min(16,80/n),gap=Math.min(5,w*.35);
+ let g='';subs.forEach((s,i)=>g+=arc(110-w/2-i*(w+gap),120,120,pct(s.topics),col(i),w,1));
+ const inner=110-n*(w+gap);
+ $('rings').innerHTML=g+(inner>40?ctext(120,122,p+'%','ความคืบหน้ารวม',32):ctext(120,120,p+'%','',26));
+ leg('leg',S.subjects.map((s,i)=>({n:s.name,c:col(i),v:pct(s.topics),sid:s.id})),p=>p.v+'%');
+ const x=exp(),lv=st.lv,a=60*(lv-1)**2,b=60*lv**2,tt=ACH.find(a=>a[0]===S.title&&S.ach[a[0]]);
+ $('rank').textContent=rankOf(p);$('lvl').textContent='Lv.'+lv;$('xpbar').style.width=((x-a)/(b-a)*100)+'%';$('xptx').textContent=`EXP ${x} / ${b}`;
+ $('ttl').hidden=!tt;if(tt)$('ttl').textContent='「'+tt[1]+'」';
+ const used=Math.min(Math.max(diff(S.start,TODAY)/span*100,0),100);
+ $('cdring').innerHTML=arc(40,50,50,used,'var(--ac)',9,1)+ctext(50,50,Math.round(used)+'%','',18);
+ $('cd').textContent=left>=0?left+' วัน':'จบแล้ว';
+ $('cdsub').textContent=(nx.n?'สอบถัดไป: '+nx.n+' · ':'สอบ ')+thd(nx.d)+' '+(pd(nx.d).getFullYear()+543);
+ $('s1').textContent=done+'/'+ts.length;$('s2').textContent=rem;
+ $('s3').textContent=ts.filter(t=>!isDone(t)&&t.due&&t.due<TODAY).length;
+ $('s4').textContent=(S.subjects.reduce((a,s)=>a+s.topics.filter(t=>!isDone(t)).length/Math.max(diff(TODAY,subExam(s))/7,1),0)).toFixed(1)+' บท';
+ const f=$('flame');f.className='flame'+(st.today?'':' cold');f.innerHTML=FL(22)+st.cur+' วัน';
+}
+
+function todayTab(st){
+ const dq=daily(),all=dq.length&&dq.every(q=>q.v>=q.g),got=S.claims.includes(TODAY);
+ $('daily').innerHTML=dq.length?dq.map(q=>`<div class="mini"><svg viewBox="0 0 100 100">${arc(38,50,50,Math.min(q.v/q.g*100,100),q.v>=q.g?'var(--ac)':'var(--ac2)',12,q.v>=q.g)}${ctext(50,50,q.v>=q.g?'✓':Math.min(q.v,q.g),'',q.v>=q.g?30:22)}</svg><div><b>${esc(q.n)}</b><span class="small">${Math.min(q.v,q.g)}/${q.g} ${q.u}</span></div></div>`).join('')+
+  `<button class="claim ${all&&!got?'go':''}" data-claim ${all&&!got?'':'disabled'}>${got?'รับรางวัลวันนี้แล้ว ✓':all?'รับรางวัล +150 EXP':'ทำครบ 3 อย่าง รับ +150 EXP'}</button>`:'<div class="empty">เพิ่มวิชาและบทเรียนก่อน ระบบจะแจกเควสต์ให้ทุกวัน</div>';
+ const sz=Math.min(40+st.cur*4,96),wk=[...Array(7)].map((_,i)=>addD(TODAY,i-6)),days=new Set(S.logs.map(l=>l.d));
+ $('streak').innerHTML=`<div class="bigflame">${FL(sz,st.cur?'':'var(--mute)')}<div><div style="font-size:44px;font-weight:800;line-height:1;color:${st.cur?'var(--fire)':'var(--mute)'}">${st.cur} วัน</div><div class="small">สถิติสูงสุด ${st.best} วัน</div>${st.today?'<div class="small" style="color:var(--ac)">วันนี้อ่านแล้ว ไฟยังลุกอยู่</div>':st.cur?'<div class="small" style="color:var(--bad)">วันนี้ยังไม่ได้อ่าน อ่านสักนิดก่อนเที่ยงคืนไฟจะได้ไม่ดับ</div>':'<div class="small">อ่านวันนี้เพื่อจุดไฟ</div>'}</div></div>
+  <div class="week">${wk.map(d=>`<span><i class="${days.has(d)?'on':''}"></i>${d===TODAY?'วันนี้':WD[pd(d).getDay()]}</span>`).join('')}</div>`;
+ const P=plan(),noDue=P.rem.filter(t=>!t.due).length;
+ $('plan').innerHTML=P.rem.length?`<p class="small" style="margin-top:-4px">เหลือ ${P.rem.length} บท · คิดตามวันสอบของแต่ละวิชา เว้น 2 สัปดาห์ก่อนสอบไว้ทบทวนล้วน → ควรเคลียร์วันละ ${P.per.toFixed(1)} บท</p>`+
+  P.list.map(t=>`<div class="pl"><b style="color:${col(t.i)}">●</b><div><b>${esc(t.name)}</b><span class="dif d${t.diff}">${DIF[t.diff]}</span><br><span class="small">${esc(t.s.name)} · ${STN[t.status]}${t.due?` · กำหนด ${thd(t.due)}`:''}${t.due&&t.due<TODAY?' (เลยแล้ว)':''}</span></div><button data-open="${t.s.id}">เปิด</button></div>`).join('')+
+  (noDue?`<button class="claim" data-autodue>จัดเดดไลน์อัตโนมัติให้ ${noDue} บทที่ยังไม่มีกำหนด</button>`:''):allT().length?'<div class="empty">ไม่มีบทค้างแล้ว เหลือแค่ทบทวน เก่งมาก</div>':'<div class="empty">ยังไม่มีบทเรียน เพิ่มวิชาและบทได้ที่แท็บ "เควสต์รายวิชา"</div>';
+ const rv=allT().filter(t=>{const n=nextRev(t);return n&&n<=TODAY}).sort((a,b)=>nextRev(a)<nextRev(b)?-1:1);
+ $('revs').innerHTML=rv.length?rv.map(t=>`<div class="pl"><b style="color:${col(t.i)}">●</b><div><b>${esc(t.name)}</b><br><span class="small">${esc(t.s.name)} · รอบที่ ${t.rev+1}/3 · ${t.rev?`ครบ ${RV[t.rev]} วันหลังทวนรอบก่อน`:'ครบ 3 วันหลังอ่านจบ'}</span></div><button class="go" data-rev="${t.id}">ทวนแล้ว</button></div>`).join(''):'<div class="empty">วันนี้ไม่มีบทที่ต้องทวน</div>';
+}
+
+function quests(){
+ $('qgrid').innerHTML=S.subjects.map((s,i)=>{const d=s.topics.filter(isDone).length,p=pct(s.topics),nx=s.topics.filter(t=>!isDone(t)&&t.due).sort((a,b)=>a.due<b.due?-1:1)[0];
+  return`<button class="win qc" data-open="${s.id}"><svg viewBox="0 0 100 100">${arc(40,50,50,p,col(i),11,1)}${ctext(50,50,p+'%','',20)}</svg><div><h3>${esc(s.name)}</h3><div class="small">สำเร็จ ${d}/${s.topics.length} เควสต์ · สอบ ${thd(subExam(s))} (อีก ${diff(TODAY,subExam(s))} วัน)</div>${nx?`<div class="small" style="color:${nx.due<TODAY?'var(--bad)':'var(--ac)'}">ถัดไป: ${esc(nx.name)} · ${thd(nx.due)}</div>`:''}</div></button>`}).join('')+`<button class="win add" id="addS">＋ เพิ่มวิชาใหม่</button>`;
+}
+
+function bosses(){
+ $('bosses').innerHTML=S.subjects.length?S.subjects.map((s,i)=>{const ms=S.mocks.filter(m=>m.sid===s.id).sort((a,b)=>a.d<b.d?-1:1),last=ms[ms.length-1],best=ms.reduce((a,m)=>Math.max(a,m.score),0),dead=ms.some(m=>m.score>=s.target),hp=dead?0:last?Math.max(0,Math.round((1-last.score/s.target)*100)):100;
+  return`<div class="win boss"><svg viewBox="0 0 100 100">${arc(40,50,50,dead?100:last?Math.min(last.score/s.target*100,100):0,dead?'var(--ac)':col(i),9,1)}${arc(28,50,50,hp,'var(--bad)',6,1)}${ctext(50,48,dead?'WIN':hp+'%',dead?'ล้มแล้ว':'HP บอส',dead?18:17)}</svg>
+   <div><div class="small">บอสประจำวิชา</div><b style="font-size:17px">${esc(s.name)}</b><div class="small">เป้า ${s.target} คะแนน · ดีที่สุด ${best||'–'}</div>
+   <div class="hist">${ms.slice(-5).map(m=>`<span class="${m.score>=s.target?'w':''}" title="${esc(m.name)} ${thd(m.d)}">${m.score}</span>`).join('')||'<span class="small" style="border:0;padding:0">ยังไม่เคยลงสนาม</span>'}</div>
+   <button class="${dead?'':'go'}" data-boss="${s.id}">${dead?'ลงสนามอีกรอบ':'ลงสนามสู้บอส'}</button></div></div>`}).join(''):'<div class="empty">เพิ่มวิชาก่อน บอสจะปรากฏ</div>';
+}
+
+function dlRow(t){const n=diff(TODAY,t.due);const tag=n<0?`<span class="tag late">เลย ${-n} วัน</span>`:n===0?'<span class="tag late">วันนี้!</span>':n<=7?`<span class="tag soon">อีก ${n} วัน</span>`:`<span class="tag far">${thd(t.due)}</span>`;
+ return`<div class="row"><span><b style="color:${col(t.i)}">●</b> ${esc(t.name)}<br><span class="small">${esc(t.s.name)} · ${STN[t.status]}</span></span>${tag}</div>`}
+function deadlines(){
+ const ts=allT().filter(t=>!isDone(t)&&t.due).sort((a,b)=>a.due<b.due?-1:1);
+ const grp=[['⚠ เลยกำหนดแล้ว',t=>t.due<TODAY],['ภายใน 7 วัน',t=>t.due>=TODAY&&diff(TODAY,t.due)<=7],['หลังจากนั้น',t=>diff(TODAY,t.due)>7]];
+ $('alldl').innerHTML=ts.length?grp.map(([n,f])=>{const r=ts.filter(f);return r.length?`<div class="lbl" style="margin-top:12px">${n} (${r.length})</div>`+r.map(dlRow).join(''):''}).join(''):'<div class="empty">ไม่มีเควสต์ค้าง ตั้งกำหนดได้ในหน้าต่างของแต่ละวิชา</div>';
+ $('exams').innerHTML=S.subjects.length?S.subjects.map((s,i)=>({s,i,d:subExam(s)})).sort((a,b)=>a.d<b.d?-1:1).map(x=>{const n=diff(TODAY,x.d);return`<div class="row"><span><b style="color:${col(x.i)}">●</b> ${esc(x.s.name)}<br><span class="small">${thd(x.d)} ${pd(x.d).getFullYear()+543}</span></span><span class="tag ${n<0?'far':n<=30?'late':'soon'}">${n<0?'สอบแล้ว':'อีก '+n+' วัน'}</span></div>`}).join(''):'<div class="empty">ยังไม่มีวิชา</div>';
+ const all=allT(),sc=['#64748b','var(--ac2)','var(--ac)','#2fe39a','#ffb03d'],parts=STN.map((n,i)=>({n,c:sc[i],v:all.filter(t=>t.status===i).length}));
+ donut('stdonut',parts,all.length,'เควสต์ทั้งหมด');leg('stleg',parts,p=>p.v+' บท');
+}
+
+function logs(){
+ const wkMin=S.logs.filter(l=>diff(l.d,TODAY)<7&&diff(l.d,TODAY)>=0).reduce((a,l)=>a+l.min,0),gm=S.goal*60;
+ $('goal').innerHTML=arc(78,100,100,Math.min(wkMin/gm*100,100),'var(--ac)',22,1)+(wkMin>gm?arc(52,100,100,Math.min((wkMin-gm)/gm*100,100),'var(--ac2)',12,1):'')+ctext(100,100,(wkMin/60).toFixed(1)+' ชม.',`เป้า ${S.goal} ชม./สัปดาห์`,30);
+ const days=[...Array(14)].map((_,i)=>addD(TODAY,i-13)),dm=days.map(d=>S.logs.filter(l=>l.d===d).reduce((a,l)=>a+l.min,0)),mx=Math.max(60,...dm);
+ $('dots').innerHTML=dm.map((m,i)=>`<i title="${thd(days[i])}: ${m} นาที" style="background:${m?`color-mix(in srgb,var(--ac) ${20+m/mx*80}%,transparent)`:'transparent'};${m?`box-shadow:0 0 ${4+m/mx*10}px var(--ac)`:''}"></i>`).join('');
+ $('dotl').innerHTML=days.map((d,i)=>`<span>${i%2||i===13?(d===TODAY?'วันนี้':pd(d).getDate()):''}</span>`).join('');
+ const parts=S.subjects.map((s,i)=>({n:s.name,c:col(i),v:S.logs.filter(l=>l.sid===s.id).reduce((a,l)=>a+l.min,0),sid:s.id}));
+ donut('tdonut',parts,(totMin()/60).toFixed(1),'ชั่วโมงรวม');leg('tleg',parts,p=>(p.v/60).toFixed(1)+' ชม.');
+ const r=[...S.logs].sort((a,b)=>a.d<b.d?1:-1).slice(0,15);
+ $('loglist').innerHTML=r.length?r.map(l=>{const i=S.subjects.findIndex(x=>x.id===l.sid);return`<div class="row"><span><b style="color:${i<0?'var(--mute)':col(i)}">●</b> ${thd(l.d)} · ${esc(i<0?'(วิชาที่ลบแล้ว)':S.subjects[i].name)}${l.pomo?' <span class="small">◎ โฟกัส</span>':''}</span><span><b>${l.min}</b> นาที <button class="x" data-log="${l.id}">ลบ</button></span></div>`}).join(''):'<div class="empty">ยังไม่มีบันทึก กดปุ่มมุมขวาล่างได้เลย</div>';
+}
+
+function achTab(){
+ const n=Object.keys(S.ach).length;
+ $('achsum').textContent=`ปลดล็อกแล้ว ${n}/${ACH.length} ฉายา · กด "สวมฉายา" เพื่อโชว์ข้างเลเวล`;
+ $('achs').innerHTML=ACH.map(([id,nm,ds,ic])=>{const on=S.ach[id];return`<div class="win ac ${on?'on':''}"><div class="ic">${ic}</div><div><b>${nm}</b><span class="small">${ds}${on?' · ได้เมื่อ '+thd(on):''}</span>${on?`<br><button data-equip="${id}" class="${S.title===id?'go':''}">${S.title===id?'สวมอยู่':'สวมฉายา'}</button>`:''}</div></div>`}).join('');
+}
+
+/* ---------- pomodoro ---------- */
+function pomoState(){if(!S.pomo)return null;const el=(Date.now()-S.pomo.start)/1000,len=S.pomo.len*60;return{el,len,rem:Math.max(0,len-el),brk:S.pomo.brk}}
+const mmss=s=>pad(Math.floor(s/60))+':'+pad(Math.floor(s%60));
+let curSid=null;
+function focusTab(){
+ const ps=pomoState(),sid=S.pomoSid&&subOf(S.pomoSid)?S.pomoSid:(S.subjects[0]||{}).id,i=S.subjects.findIndex(s=>s.id===sid),c=ps&&ps.brk?'var(--ac2)':i<0?'var(--ac)':col(i);
+ $('pring').innerHTML=arc(100,120,120,ps?ps.el/ps.len*100:0,c,18,1,'parc')+`<text id="ptime" x="120" y="130" text-anchor="middle" font-size="48" font-weight="800">${ps?mmss(ps.rem):pad(S.pomoLen)+':00'}</text><text x="120" y="160" text-anchor="middle" font-size="15" style="fill:var(--mute)">${ps?(ps.brk?'พักสายตา':'กำลังโฟกัส'):'พร้อมเริ่ม'}</text>`;
+ const tp=S.logs.filter(l=>l.d===TODAY&&l.pomo).length;
+ $('pctl').innerHTML=`<h2>โหมดโฟกัส</h2>${ps?`<p class="small">${ps.brk?'พักสั้นๆ ยืดเส้น ดื่มน้ำ แล้วค่อยลุยต่อ':`กำลังอ่าน ${esc(subOf(S.pomo.sid)?subOf(S.pomo.sid).name:'')} · ครบแล้วระบบบันทึกเวลาให้เอง`}</p>`:
+  `<div class="fl"><span class="small">วิชาที่จะอ่าน</span><div class="chips">${S.subjects.map((s,k)=>`<button class="${s.id===sid?'on':''}" data-psub="${s.id}"><b style="color:${col(k)}">●</b> ${esc(s.name)}</button>`).join('')||'<span class="small">เพิ่มวิชาก่อน</span>'}</div></div>
+  <div class="fl"><span class="small">ความยาวรอบ (นาที)</span><div class="chips">${[25,45,60].map(m=>`<button class="${S.pomoLen===m?'on':''}" data-plen="${m}">${m}</button>`).join('')}</div></div>`}
+  <div class="pbtns">${ps?`<button data-pstop>${ps.brk?'ข้ามการพัก':'หยุด & บันทึกเท่าที่อ่าน'}</button><button class="x" data-pcancel>ยกเลิก</button>`:`<button class="go" data-pstart ${sid?'':'disabled'}>เริ่มโฟกัส</button><button data-pbrk="5">พัก 5 นาที</button>`}</div>
+  <p class="small" style="margin-bottom:0">โฟกัสวันนี้ ${tp} รอบ</p><div class="prow">${[...Array(Math.max(4,tp))].map((_,k)=>`<i class="${k<tp?'on':''}"></i>`).join('')}</div>`;
+ curSid=sid;
+}
+function tick(){const nd=ymd(new Date());if(nd!==TODAY){TODAY=nd;all()}const ps=pomoState();if(!ps)return;if(ps.rem<=0){finishPomo();return}const a=$('parc'),t=$('ptime');if(a){a.setAttribute('stroke-dashoffset',100-ps.el/ps.len*100);a.style.opacity=1}if(t)t.textContent=mmss(ps.rem)}
+function finishPomo(silent){const p=S.pomo;S.pomo=null;
+ if(!p.brk){S.logs.push({id:uid(),d:ymd(new Date(p.start)),sid:p.sid,min:p.len,h:new Date(p.start+p.len*6e4).getHours(),pomo:true});ch();sfx('done');bigPop('FOCUS COMPLETE',`โฟกัสครบ ${p.len} นาที +${p.len} EXP<br>พักสายตาสัก 5 นาทีนะ`)}
+ else{ch();sfx('ok');toast('หมดเวลาพัก','พร้อมลุยรอบต่อไปแล้ว')}}
+setInterval(tick,1000);
+
+/* ---------- popups ---------- */
+function toast(t,s){const d=document.createElement('div');d.className='win toast';d.innerHTML=`<span class="lbl">[ ระบบ ]</span><b>${t}</b>${s?`<span class="small">${s}</span>`:''}`;$('toasts').prepend(d);setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),300)},3200)}
+const BQ=[];let bigOn=false;
+function bigPop(t,s){BQ.push([t,s]);if(!bigOn)nextBig()}
+function nextBig(){const n=BQ.shift();if(!n){bigOn=false;return}bigOn=true;const d=document.createElement('div');d.className='big';d.innerHTML=`<div class="win"><div class="lbl">◆ แจ้งเตือนจากระบบ ◆</div><div class="bt">${n[0]}</div><p>${n[1]}</p><button class="go">รับทราบ</button></div>`;document.body.append(d);d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON'){d.remove();nextBig()}}}
+
+let M=null,armed=null;const openNotes=new Set();
+function openM(type,arg){M={type,arg};$('ov').hidden=false;drawM();$('mb').scrollTop=0}
+function closeM(){M=null;$('ov').hidden=true}
+function drawM(){
+ if(!M)return;const mb=$('mb'),y=mb.scrollTop;let t='',h='';
+ if(M.type==='sub'){const i=S.subjects.findIndex(x=>x.id===M.arg),s=S.subjects[i];if(!s)return closeM();t=s.name;
+  h=`<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px"><svg viewBox="0 0 100 100" style="width:90px;flex:none">${arc(40,50,50,pct(s.topics),col(i),11,1)}${ctext(50,50,pct(s.topics)+'%','',20)}</svg><div class="small">ระดับ 1–5: 1 ยังไม่เริ่ม · 2 กำลังอ่าน · 3 อ่านจบ (+100 EXP) · 4 ทบทวนแล้ว (+50 EXP/รอบ) · 5 ทำข้อสอบเก่าแล้ว (+80 EXP)<br>ติดป้ายความยากไว้ ระบบจะดันบทยากขึ้นมาในแผนก่อน</div></div><div class="tm" style="margin-bottom:6px"><span class="small">วันสอบวิชานี้</span><input type="date" data-sexam value="${subExam(s)}"><span class="small">อีก ${diff(TODAY,subExam(s))} วัน</span></div>`+
+  s.topics.map(t=>{const nr=nextRev(t);return`<div class="tp" data-t="${t.id}"><div class="tn">${esc(t.name)} <span class="dif d${t.diff}">${DIF[t.diff]}</span>${t.note?' <span class="small">· มีโน้ต</span>':''}</div>
+   <div class="bub">${ST.map((c,k)=>`<button class="${t.status===k?'on':''}" data-st="${k}" aria-label="${STN[k]}">${c}</button>`).join('')}</div>
+   ${isDone(t)?`<div class="small">ทบทวนแล้ว ${t.rev}/3 รอบ${nr?` · รอบถัดไป ${thd(nr)}${nr<=TODAY?' (ถึงแล้ว)':''}`:' · ครบแล้ว'}</div>`:''}
+   <div class="tm"><span class="small">ความยาก</span><div class="chips">${[1,2,3].map(k=>`<button class="${t.diff===k?'on':''}" data-df="${k}">${DIF[k]}</button>`).join('')}</div></div>
+   <div class="tm"><span class="small">อ่านจบภายใน</span><input type="date" value="${t.due}" data-due><button class="x" data-note>${openNotes.has(t.id)?'ซ่อนโน้ต':'📝 โน้ต'}</button><button class="x" data-delt>ลบ</button></div>
+   ${openNotes.has(t.id)?`<textarea class="note" data-notei placeholder="สูตร จุดที่ชอบผิด เทคนิคจำ...">${esc(t.note)}</textarea>`:''}</div>`}).join('')+
+  `<div style="display:flex;gap:8px;margin-top:12px"><input id="nt" placeholder="ชื่อบทใหม่ เช่น ลิมิต"><button class="go" id="ntb">เพิ่ม</button></div><div style="margin-top:16px;text-align:right"><button class="x" data-dels>ลบวิชานี้</button></div>`}
+ if(M.type==='add'){t='เพิ่มวิชาใหม่';const av=PRE.filter(p=>!S.subjects.some(s=>s.name===p));
+  h=`<div class="fl"><span class="small">เลือกวิชา (วันสอบตามปฏิทิน TCAS70 ใส่ให้อัตโนมัติ)</span><div class="chips">${av.map(p=>`<button data-pre="${esc(p)}">${p} <span class="small">${thd(EXD[p])}</span></button>`).join('')}</div></div><div class="fl"><span class="small">หรือพิมพ์เอง</span><div style="display:flex;gap:8px"><input id="cs" placeholder="ชื่อวิชา"><button class="go" id="csb">เพิ่ม</button></div></div>`}
+ if(M.type==='log'){t='บันทึกเวลาอ่าน';const a=M.arg||(M.arg={sid:S.subjects[0]&&S.subjects[0].id,min:45,d:TODAY});
+  h=S.subjects.length?`<div class="fl"><span class="small">วิชา</span><div class="chips">${S.subjects.map((s,i)=>`<button class="${a.sid===s.id?'on':''}" data-ls="${s.id}"><b style="color:${col(i)}">●</b> ${esc(s.name)}</button>`).join('')}</div></div>
+  <div class="fl"><span class="small">อ่านไปกี่นาที</span><div class="chips">${[15,30,45,60,90,120].map(m=>`<button class="${a.min===m?'on':''}" data-lm="${m}">${m}</button>`).join('')}</div><input type="number" inputmode="numeric" id="lmin" value="${a.min}" min="1"></div>
+  <div class="fl"><span class="small">วันที่</span><input type="date" id="ldate" value="${a.d}"></div><button class="go" style="width:100%" id="lsave">บันทึก +EXP</button>`:'<div class="empty">เพิ่มวิชาก่อนนะ</div>'}
+ if(M.type==='mock'){const s=subOf(M.arg.sid);if(!s)return closeM();t='ลงสนาม: '+s.name;const a=M.arg;
+  h=`<div class="fl"><span class="small">ชื่อข้อสอบ</span><input id="mn" value="${esc(a.name)}" placeholder="เช่น ข้อสอบเก่าปี 68"></div>
+  <div class="fl"><span class="small">คะแนนที่ได้ (เต็ม 100)</span><input type="number" inputmode="decimal" id="ms" min="0" max="100" value="${esc(a.score)}" placeholder="0–100"></div>
+  <div class="fl"><span class="small">วันที่สอบ</span><input type="date" id="md" value="${a.d}"></div>
+  <div class="fl"><span class="small">คะแนนเป้าหมายของวิชานี้ (HP บอส)</span><input type="number" inputmode="numeric" id="mt2" min="1" max="100" value="${esc(a.tg??s.target)}"></div>
+  <button class="go" style="width:100%" id="msave">โจมตี!</button>
+  ${S.mocks.filter(m=>m.sid===s.id).length?`<h2 style="margin-top:18px;font-size:17px">ประวัติการต่อสู้</h2>`+S.mocks.filter(m=>m.sid===s.id).sort((x,y)=>x.d<y.d?1:-1).map(m=>`<div class="row"><span>${esc(m.name||'ข้อสอบ')}<br><span class="small">${thd(m.d)}</span></span><span><b style="color:${m.score>=s.target?'var(--ac)':'inherit'}">${m.score}</b> <button class="x" data-delm="${m.id}">ลบ</button></span></div>`).join(''):''}`}
+ if(M.type==='set'){t='ธีม & ตั้งค่าระบบ';
+  h=`<div class="fl"><span class="small">เลือกธีม</span><div class="skins">${SKINS.map(([k,n,b,a])=>`<button class="${S.skin===k?'on':''}" data-sk="${k}"><i style="background:linear-gradient(135deg,${b} 45%,${a})"></i>${n}</button>`).join('')}</div></div>
+  <div class="fl"><span class="small">เสียงเอฟเฟกต์</span><div class="chips"><button class="${S.sound?'on':''}" data-snd="1">เปิด</button><button class="${S.sound?'':'on'}" data-snd="0">ปิด</button></div></div>
+  <div class="fl"><span class="small">วันสอบหลัก (ใช้กับวิชาที่ไม่มีวันสอบของตัวเอง)</span><input type="date" id="exam" value="${S.exam}"></div>
+  <div class="fl"><span class="small">วันเริ่มแผนอ่าน</span><input type="date" id="start" value="${S.start}"></div>
+  <div class="fl"><span class="small">เป้าเวลาอ่านต่อสัปดาห์ (ชั่วโมง)</span><input type="number" inputmode="numeric" id="goalI" value="${S.goal}" min="1"></div>
+  <div class="fl"><span class="small">สำรอง/ย้ายข้อมูลไปเครื่องอื่น: คัดลอกแล้วไปวางที่เครื่องใหม่ แล้วกดนำเข้า</span><textarea id="bk" rows="3"></textarea><div class="chips"><button id="cp">คัดลอกข้อมูล</button><button id="imp">นำเข้า</button><button class="x" id="clr">รีเซ็ตทั้งหมด</button></div><span class="small" id="bkm"></span></div>`}
+ if(M.type==='streak'){const st=stats();t='สถิติอ่านต่อเนื่อง';h=`<div class="bigflame">${FL(80)}<div><div style="font-size:40px;font-weight:800;color:var(--fire)">${st.cur} วัน</div><div class="small">สถิติสูงสุด ${st.best} วัน · อ่านรวม ${st.hrs.toFixed(1)} ชม.</div></div></div><p class="small">บันทึกเวลาอ่านอย่างน้อย 1 ครั้งต่อวัน ไฟจะลุกต่อ ถ้าวันไหนไม่ได้อ่าน ไฟจะเริ่มนับใหม่ ไม่เป็นไร เริ่มใหม่ได้เสมอ</p>`}
+ $('mt').textContent=t;mb.innerHTML=h;mb.scrollTop=y;
+}
+const arm=(el,fn)=>{if(armed===el){armed=null;fn();return}if(armed)armed.classList.remove('arm');armed=el;el.classList.add('arm');el.textContent=el.classList.contains('x')?'ยืนยัน?':'แตะอีกครั้งเพื่อยืนยัน';sfx('warn')};
+
+/* ---------- render ---------- */
+let prev=null;
+function all(){
+ document.body.dataset.skin=S.skin;const st=stats();
+ const fresh=ACH.filter(a=>!S.ach[a[0]]&&a[4](st));fresh.forEach(a=>S.ach[a[0]]=TODAY);if(fresh.length)save();
+ head(st);todayTab(st);quests();bosses();deadlines();logs();achTab();focusTab();drawM();$('samplenote').hidden=!S.sample;
+ if(prev){
+  if(st.lv>prev.lv){sfx('lv');bigPop('LEVEL UP!',`ตอนนี้ Lv.${st.lv} แล้ว อ่านต่ออีกนิด เดี๋ยวก็ขึ้นอีก`)}
+  else if(rankOf(st.p)!==rankOf(prev.p)&&st.p>prev.p){sfx('lv');bigPop(`RANK ${rankOf(st.p)}`,'แรงก์ขึ้นแล้ว! ความคืบหน้ารวมถึง '+st.p+'%')}
+  fresh.forEach(a=>{sfx('done');bigPop('ได้รับฉายาใหม่',`「${a[1]}」<br><span class="small">${a[2]}</span>`)});
+  if(st.cur>prev.cur&&st.cur>1)toast(`ไฟลุกต่อ ${st.cur} วัน`,'อ่านต่อเนื่องได้เยี่ยม');
+  const dq=daily(),dd=dq.length&&dq.every(q=>q.v>=q.g);if(dd&&!prev.dd&&!S.claims.includes(TODAY)){sfx('ok');toast('เควสต์ประจำวันครบแล้ว!','ไปกดรับรางวัลที่แท็บ "วันนี้"')}
+  st.dd=dd;
+ }else{const dq=daily();st.dd=dq.length&&dq.every(q=>q.v>=q.g)}
+ prev=st;
+}
+const ch=()=>{S.sample=false;save();all()};
+const setStatus=(t,v)=>{if(v>=2&&!isDone(t))t.doneAt=TODAY;if(v<2){t.doneAt='';t.rev=0;t.revAt=''}if(v>=3&&t.rev===0){t.rev=1;t.revAt=TODAY}t.status=v};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.closest('#mb'))return;
+ if(b.dataset.open){openM('sub',b.dataset.open);sfx('tap');return}
+ if(b.id==='addS')openM('add');
+ if(b.dataset.log)arm(b,()=>{S.logs=S.logs.filter(l=>l.id!==b.dataset.log);ch();toast('ลบบันทึกแล้ว')});
+ if('claim' in b.dataset&&!b.disabled){S.claims.push(TODAY);ch();sfx('lv');bigPop('DAILY QUEST CLEAR','ทำเควสต์ประจำวันครบ ได้รับ +150 EXP<br>พรุ่งนี้มีเควสต์ใหม่รออยู่')}
+ if(b.dataset.rev){const t=allT().find(x=>x.id===b.dataset.rev).o;t.rev++;t.revAt=TODAY;t.status=Math.max(t.status,3);ch();sfx('ok');toast('ทบทวนสำเร็จ',`${esc(t.name)} · รอบที่ ${t.rev}/3 · +50 EXP`)}
+ if('autodue' in b.dataset)arm(b,()=>{let c=0;S.subjects.forEach(s=>{const nd=s.topics.filter(t=>!isDone(t)&&!t.due),rd=readDays(s);nd.forEach((t,k)=>{t.due=addD(TODAY,Math.min(rd,Math.ceil((k+1)*rd/nd.length)));c++})});ch();sfx('ok');toast('จัดเดดไลน์ให้แล้ว',`${c} บท กระจายให้จบก่อนวันสอบแต่ละวิชา 2 สัปดาห์`)});
+ if(b.dataset.equip){S.title=S.title===b.dataset.equip?'':b.dataset.equip;ch();sfx('tap');if(S.title)toast('สวมฉายาแล้ว','「'+ACH.find(a=>a[0]===S.title)[1]+'」')}
+ if(b.dataset.boss){openM('mock',{sid:b.dataset.boss,name:'',score:'',d:TODAY})}
+ if(b.dataset.psub){S.pomoSid=b.dataset.psub;save();focusTab();sfx('tap')}
+ if(b.dataset.plen){S.pomoLen=+b.dataset.plen;save();focusTab();sfx('tap')}
+ if('pstart' in b.dataset&&curSid){S.pomo={start:Date.now(),len:S.pomoLen,sid:curSid};save();focusTab();sfx('ok');toast('เริ่มโฟกัส '+S.pomoLen+' นาที','ปิดแจ้งเตือนมือถือ แล้วลุยเลย')}
+ if(b.dataset.pbrk){S.pomo={start:Date.now(),len:+b.dataset.pbrk,brk:true};save();focusTab();sfx('tap')}
+ if('pstop' in b.dataset){const p=S.pomo,ps=pomoState();S.pomo=null;if(p&&!p.brk){const m=Math.floor(ps.el/60);if(m>=1){S.logs.push({id:uid(),d:TODAY,sid:p.sid,min:m,h:new Date().getHours()});toast(`บันทึก ${m} นาทีแล้ว`,'+'+m+' EXP')}else toast('ยังไม่ถึง 1 นาที','ไม่ได้บันทึก')}ch()}
+ if('pcancel' in b.dataset){S.pomo=null;ch();toast('ยกเลิกแล้ว')}
+});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.tab').forEach(t=>t.hidden=t.id!==b.dataset.t)});
+$('fab').onclick=()=>openM('log');$('gear').onclick=()=>openM('set');$('flame').onclick=()=>openM('streak');
+$('mx').onclick=closeM;$('ov').onclick=e=>{if(e.target===$('ov'))closeM()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+
+$('mb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!M)return;const T=M.type;
+ if(T==='sub'){const s=subOf(M.arg),tp=b.closest('[data-t]'),t=tp&&s.topics.find(x=>x.id===tp.dataset.t);
+  if(b.dataset.st!=null){const v=+b.dataset.st,was=t.status;if(v===was)return;setStatus(t,v);ch();
+   if(v>=2&&was<2){sfx('done');toast('เควสต์สำเร็จ!','อ่านจบ: '+esc(t.name)+' · +100 EXP · ทวนรอบแรกอีก 3 วัน')}else if(v===4){sfx('lv');toast('เคลียร์ระดับสุดท้าย!','ทำข้อสอบเก่าแล้ว: '+esc(t.name)+' · +80 EXP')}else if(v===3){sfx('ok');toast('ทบทวนเสร็จ','+50 EXP · '+esc(t.name))}else if(v===1){sfx('tap');toast('เริ่มเควสต์','กำลังอ่าน: '+esc(t.name))}else sfx('tap');
+   if(s.topics.length&&s.topics.every(isDone)&&was<2){sfx('boss');bigPop('CLEAR!',`วิชา ${esc(s.name)} อ่านครบทุกบทแล้ว`)}}
+  if(b.dataset.df){t.diff=+b.dataset.df;ch();sfx('tap')}
+  if('note' in b.dataset){openNotes.has(t.id)?openNotes.delete(t.id):openNotes.add(t.id);drawM();const n=$('mb').querySelector(`[data-t="${t.id}"] textarea`);n&&n.focus()}
+  if('delt' in b.dataset)arm(b,()=>{s.topics=s.topics.filter(x=>x!==t);ch();toast('ลบเควสต์แล้ว')});
+  if('dels' in b.dataset)arm(b,()=>{S.subjects=S.subjects.filter(x=>x!==s);closeM();ch();toast('ลบวิชาแล้ว')});
+  if(b.id==='ntb'){const n=$('nt').value.trim();if(n){s.topics.push({id:uid(),name:n,status:0,due:'',doneAt:'',rev:0,revAt:'',diff:2,note:''});ch();sfx('ok');toast('เควสต์ใหม่','เพิ่ม "'+esc(n)+'" แล้ว');$('nt').focus()}}}
+ if(T==='add'){const n=b.dataset.pre||(b.id==='csb'&&$('cs').value.trim());if(n){const ns=mkSub(n);S.subjects.push(ns);ch();sfx('ok');toast('ปลดล็อกวิชาใหม่',esc(n)+(ns.topics.length?` · ใส่ ${ns.topics.length} บทพร้อมเดดไลน์ให้แล้ว`:''));openM('sub',S.subjects[S.subjects.length-1].id)}}
+ if(T==='log'){const a=M.arg;a.min=+$('lmin').value||a.min;a.d=$('ldate').value||TODAY;
+  if(b.dataset.ls){a.sid=b.dataset.ls;drawM()}if(b.dataset.lm){a.min=+b.dataset.lm;drawM()}
+  if(b.id==='lsave'&&a.sid&&a.min>0){S.logs.push({id:uid(),d:a.d,sid:a.sid,min:a.min,h:a.d===TODAY?new Date().getHours():null});closeM();ch();sfx('ok');toast(`บันทึก ${a.min} นาทีแล้ว`,`+${a.min} EXP · เก่งมาก`)}else if(b.id==='lsave')toast('ใส่จำนวนนาทีก่อนนะ')}
+ if(T==='mock'){const s=subOf(M.arg.sid);
+  if(b.dataset.delm)arm(b,()=>{S.mocks=S.mocks.filter(m=>m.id!==b.dataset.delm);ch();toast('ลบผลสอบแล้ว')});
+  if(b.id==='msave'){const sc=parseFloat($('ms').value),tg=parseInt($('mt2').value);if(tg>0&&tg<=100)s.target=tg;if(isNaN(sc)||sc<0||sc>100){$('ms').focus();toast('ใส่คะแนน 0–100 ก่อนนะ');return}
+   const was=S.mocks.some(m=>m.sid===s.id&&m.score>=s.target);S.mocks.push({id:uid(),sid:s.id,d:$('md').value||TODAY,score:sc,name:$('mn').value.trim()||'ข้อสอบเสมือนจริง'});closeM();ch();
+   if(sc>=s.target){sfx('boss');bigPop(was?'VICTORY':'BOSS DEFEATED',`${esc(s.name)} · ${sc} คะแนน (เป้า ${s.target})<br>+200 EXP`)}else{sfx('hit');toast(`โจมตีได้ ${sc} ดาเมจ!`,`HP บอสเหลือ ${Math.round((1-sc/s.target)*100)}% · ขาดอีก ${+(s.target-sc).toFixed(1)} คะแนน`)}}}
+ if(T==='set'){if(b.dataset.sk){S.skin=b.dataset.sk;save();all();sfx('ok');toast('เปลี่ยนธีมแล้ว',SKINS.find(x=>x[0]===S.skin)[1])}
+  if(b.dataset.snd){S.sound=b.dataset.snd==='1';save();drawM();sfx('ok')}
+  if(b.id==='cp'){const t=JSON.stringify(S),ok=()=>$('bkm').textContent='คัดลอกแล้ว',no=()=>$('bkm').textContent='คัดลอกอัตโนมัติไม่ได้ ข้อมูลอยู่ในช่องด้านบน กดค้างเพื่อคัดลอกเอง';$('bk').value=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
+  if(b.id==='imp'){try{const d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.subjects))throw 0;localStorage.setItem(KEY,JSON.stringify(d));location.reload()}catch(e){$('bkm').textContent='ข้อมูลไม่ถูกต้อง ลองคัดลอกใหม่'}}
+  if(b.id==='clr')arm(b,()=>{S={skin:S.skin,goal:S.goal,sound:S.sound,exam:S.exam,start:TODAY,subjects:[],logs:[],mocks:[],claims:[],ach:{},title:'',pomo:null,pomoLen:25,tp1:1};prev=null;ch();toast('รีเซ็ตแล้ว','เริ่มต้นใหม่ได้เลย')})}
+});
+$('mb').addEventListener('change',e=>{if(!M)return;const el=e.target;syncM(el);
+ if('sexam' in el.dataset&&el.value){subOf(M.arg).exam=el.value;ch();toast('ตั้งวันสอบแล้ว',thd(el.value))}
+ if('due' in el.dataset){const s=subOf(M.arg);s.topics.find(x=>x.id===el.closest('[data-t]').dataset.t).due=el.value;ch();if(el.value)toast('ตั้งกำหนดแล้ว',thd(el.value))}
+ if(M.type==='set'){if(el.id==='exam'&&el.value){S.exam=el.value;ch()}if(el.id==='start'&&el.value){S.start=el.value;ch()}if(el.id==='goalI'&&+el.value>0){S.goal=+el.value;ch()}}});
+function syncM(el){if(!M||!M.arg||typeof M.arg!=='object')return;const a=M.arg;
+ if(M.type==='mock'){if(el.id==='mn')a.name=el.value;if(el.id==='ms')a.score=el.value;if(el.id==='md'&&el.value)a.d=el.value;if(el.id==='mt2')a.tg=el.value}
+ if(M.type==='log'){if(el.id==='lmin'&&+el.value>0)a.min=+el.value;if(el.id==='ldate'&&el.value)a.d=el.value}}
+$('mb').addEventListener('input',e=>{syncM(e.target);if(!M||!('notei' in e.target.dataset))return;const s=subOf(M.arg);s.topics.find(x=>x.id===e.target.closest('[data-t]').dataset.t).note=e.target.value;S.sample=false;save()});
+$('mb').addEventListener('focusout',e=>{if(M&&'notei' in e.target.dataset){head(stats())}});
+$('mb').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const k={nt:'ntb',cs:'csb',ms:'msave',mn:'msave',lmin:'lsave'}[e.target.id];if(k&&$(k)){e.preventDefault();$(k).click()}});
+
+all();
+if(S.pomo&&pomoState().rem<=0)finishPomo();
+const st0=stats(),late=allT().filter(t=>!isDone(t)&&t.due&&t.due<TODAY).length,rv=allT().filter(t=>{const n=nextRev(t);return n&&n<=TODAY}).length;
+if(addedT)setTimeout(()=>{sfx('lv');bigPop('ปลดล็อกวิชาใหม่','TPAT1 (กสพท) · สอบ 13 ก.พ. 2570<br>ใส่ 8 บทพร้อมเดดไลน์ให้แล้ว อ่านจบก่อนสอบ 2 สัปดาห์')},400);
+setTimeout(()=>{toast('ยินดีต้อนรับกลับมา',[late&&`เลยกำหนด ${late} เควสต์`,rv&&`ถึงรอบทบทวน ${rv} บท`].filter(Boolean).join(' · ')||'วันนี้อ่านสักบทไหม?');
+ if(st0.cur&&!st0.today)setTimeout(()=>toast(`ไฟ ${st0.cur} วันยังรออยู่`,'อ่านวันนี้สักนิด ไฟจะได้ไม่ดับ'),900)},600);
+}
+</script>
+</body>
+</html>
